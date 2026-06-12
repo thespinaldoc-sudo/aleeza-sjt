@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aleeza SJT Prep</title>
+  <link rel="stylesheet" href="css/app.css">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SJT Prep">
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="screen-login" class="screen active">
+  <div class="login-card">
+    <div class="login-logo">💊</div>
+    <div class="login-title">SJT Prep</div>
+    <div class="login-subtitle">Foundation Pharmacist · Situational Judgement</div>
+    <div class="form-group">
+      <label for="login-email">Email</label>
+      <input type="email" id="login-email" placeholder="your@email.com" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label for="login-password">Password</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn-primary" id="btn-login">Sign In</button>
+    <div class="error-msg" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="screen-dashboard" class="screen">
+  <div class="app-header">
+    <span style="font-size:20px">💊</span>
+    <h1>SJT Prep</h1>
+    <button class="btn-icon" id="btn-logout">Sign out</button>
+  </div>
+  <div class="dashboard-content">
+    <div class="dashboard-welcome">Hello, Aleeza 👋</div>
+    <div class="dashboard-sub">Select a theme to practise, or try all 35 questions.</div>
+    <div class="theme-grid" id="theme-grid"></div>
+  </div>
+</div>
+
+<!-- ===== FRAMEWORKS ===== -->
+<div id="screen-frameworks" class="screen">
+  <div class="app-header">
+    <button class="btn-icon" id="btn-frameworks-back">← Back</button>
+    <h1>Frameworks</h1>
+  </div>
+  <div class="frameworks-content">
+
+    <div class="frameworks-section">
+      <h2>🏔 The Priority Pyramid</h2>
+      <p>When ranking options, ask yourself which level of the pyramid applies. Higher = more appropriate.</p>
+      <ol class="pyramid-list">
+        <li><strong>Immediate safety</strong> — Is there a risk to life or imminent harm? Act first.</li>
+        <li><strong>Patient-centred care</strong> — What does the patient need right now?</li>
+        <li><strong>Least disruptive action</strong> — Can you solve it at the lowest level?</li>
+        <li><strong>Gather information</strong> — When unclear, find out more before acting.</li>
+        <li><strong>Escalate proportionately</strong> — Involve the right person at the right time.</li>
+      </ol>
+    </div>
+
+    <div class="frameworks-section">
+      <h2>📜 10 Golden Rules</h2>
+      <ul class="rule-list">
+        <li><strong>1.</strong> Patient safety always comes first — no exception.</li>
+        <li><strong>2.</strong> You cannot confirm or deny whether any patient attended a pharmacy.</li>
+        <li><strong>3.</strong> Never act outside your competence — escalate instead.</li>
+        <li><strong>4.</strong> Document everything contemporaneously.</li>
+        <li><strong>5.</strong> Raise concerns directly before going to senior management.</li>
+        <li><strong>6.</strong> Do not accept hospitality or gifts that could create a conflict of interest.</li>
+        <li><strong>7.</strong> Falsifying records is a fitness to practise matter — always.</li>
+        <li><strong>8.</strong> Gillick competence applies to under-16s — parental consent is not always required.</li>
+        <li><strong>9.</strong> Supervision: pre-regs are not authorised to make independent clinical decisions.</li>
+        <li><strong>10.</strong> Professional integrity is about what you do when no one is watching.</li>
+      </ul>
+    </div>
+
+    <div class="frameworks-section">
+      <h2>🧭 The 8 Core Themes</h2>
+      <div class="theme-list">
+        <div class="theme-pill">Patient-Centred Care</div>
+        <div class="theme-pill">Confidentiality &amp; Consent</div>
+        <div class="theme-pill">Professional Integrity</div>
+        <div class="theme-pill">Team Working</div>
+        <div class="theme-pill">Working Within Remit</div>
+        <div class="theme-pill">Communication</div>
+        <div class="theme-pill">Infection Control</div>
+        <div class="theme-pill">Personal Development</div>
+      </div>
+    </div>
+
+    <div class="frameworks-section">
+      <h2>🔢 How to Rank (Part 1)</h2>
+      <p>You are given a scenario and 5 options. Rank them <strong>most (1) to least (5) appropriate</strong>.</p>
+      <h3>5-Step Method</h3>
+      <ol class="pyramid-list">
+        <li>Identify the patient safety issue (if any).</li>
+        <li>Find the option that addresses it most directly and immediately.</li>
+        <li>Find the option that is clearly the worst (harmful, illegal, or abdicating responsibility).</li>
+        <li>Rank the middle options by how proportionate and professional they are.</li>
+        <li>Check: does your order follow the Priority Pyramid from top to bottom?</li>
+      </ol>
+    </div>
+
+    <div class="frameworks-section">
+      <h2>✅ How to Choose 3 (Part 2)</h2>
+      <p>You are given a scenario and 8 options. Choose <strong>exactly 3</strong> most appropriate actions.</p>
+      <h3>Choose-3 Method</h3>
+      <ul class="rule-list">
+        <li>Immediately eliminate options that are clearly wrong (illegal, harmful, dishonest, outside remit).</li>
+        <li>Eliminate options that are too passive (waiting, ignoring, deferring inappropriately).</li>
+        <li>From the remaining, choose the 3 that directly address the core issue at the right professional level.</li>
+        <li>If in doubt: prefer actions that are safe, transparent, and proportionate over bold or escalatory ones.</li>
+      </ul>
+    </div>
+
+    <div class="frameworks-section">
+      <h2>⚠️ Your Weak Areas (from OSCE)</h2>
+      <ul class="rule-list">
+        <li><strong>Confidentiality</strong> — Never confirm a patient attended. Direct carers to the GP for safeguarding concerns.</li>
+        <li><strong>Escalation</strong> — Raise concerns first with the immediate supervisor, then upward. GPhC comes after internal routes.</li>
+        <li><strong>Safety netting</strong> — Always say when to seek further help, what to watch for, and how urgently.</li>
+        <li><strong>Working within remit</strong> — If you are a pre-reg and unsure: stop, involve the registered pharmacist.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== MODE SELECT ===== -->
+<div id="screen-mode-select" class="screen">
+  <div class="app-header">
+    <button class="btn-icon" id="btn-mode-back">← Back</button>
+    <h1 id="mode-theme-title">Choose Mode</h1>
+  </div>
+  <div class="mode-select-content">
+    <div class="mode-title" id="mode-select-title">How would you like to practise?</div>
+    <div class="mode-sub">Study mode lets you learn as you go. Timed mode simulates the real exam.</div>
+    <div class="mode-question-count" id="mode-question-count"></div>
+    <div class="mode-cards">
+      <div class="mode-card" id="btn-study-mode">
+        <div class="mode-card-icon">📖</div>
+        <div class="mode-card-title">Study Mode</div>
+        <div class="mode-card-desc">See the explanation and rationale immediately after each question. No time limit. Best for learning.</div>
+      </div>
+      <div class="mode-card" id="btn-timed-mode">
+        <div class="mode-card-icon">⏱️</div>
+        <div class="mode-card-title">Timed Mode</div>
+        <div class="mode-card-desc">2 minutes per question — the same as the real SJT. Explanation shown after you answer, then moves on.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== QUESTION ===== -->
+<div id="screen-question" class="screen">
+  <div class="question-header">
+    <div class="question-progress-bar">
+      <div class="question-progress-fill" id="q-progress-fill"></div>
+    </div>
+    <div class="question-meta">
+      <span class="question-num" id="q-num"></span>
+      <span class="question-tag" id="q-type-tag"></span>
+      <span class="question-timer" id="q-timer" style="display:none"></span>
+    </div>
+    <div style="margin-top:6px; font-size:12px; opacity:0.8" id="q-theme-label"></div>
+  </div>
+  <div class="question-body" id="question-body">
+    <!-- Populated by JS -->
+  </div>
+  <div class="question-footer">
+    <button class="btn-submit" id="btn-submit-answer" disabled>Submit Answer</button>
+  </div>
+</div>
+
+<!-- ===== EXPLANATION ===== -->
+<div id="screen-explanation" class="screen">
+  <div class="app-header">
+    <h1 id="expl-title">Explanation</h1>
+    <span id="expl-counter" style="font-size:13px;opacity:0.8"></span>
+  </div>
+  <div class="explanation-content" id="explanation-content">
+    <!-- Populated by JS -->
+  </div>
+  <div style="padding:16px;background:white;border-top:1px solid var(--border)">
+    <button class="btn-next" id="btn-next-question">Next Question →</button>
+  </div>
+</div>
+
+<!-- ===== SUMMARY ===== -->
+<div id="screen-summary" class="screen">
+  <div class="app-header">
+    <h1>Session Complete</h1>
+    <button class="btn-icon" id="btn-summary-home">Home</button>
+  </div>
+  <div class="summary-content">
+    <div class="summary-score-card">
+      <div class="summary-score-big" id="summary-score-big"></div>
+      <div class="summary-score-label" id="summary-score-label"></div>
+      <div class="summary-score-pct" id="summary-score-pct"></div>
+      <div class="summary-time" id="summary-time"></div>
+    </div>
+    <div class="summary-breakdown" id="summary-breakdown"></div>
+    <div class="summary-actions">
+      <button class="btn-primary" id="btn-retry-session">Retry Same Questions</button>
+      <button class="btn-secondary" id="btn-back-dashboard-summary">Back to Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/questions.js"></script>
+<script>
+'use strict';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ===== APP STATE =====
+let currentUser = null;
+let sessionQuestions = [];
+let currentIndex = 0;
+let sessionMode = 'study';
+let sessionTheme = 'All Questions';
+let score = 0;
+let sessionStartTime = null;
+let timerInterval = null;
+let timeLeft = 120;
+let rankingSlots = [];
+let selectedAnswers = new Set();
+let sessionResults = [];
+
+// ===== THEME CONFIG =====
+const THEME_CONFIG = [
+  { id: 'Patient-Centred Care',          icon: '🩺', count: 8 },
+  { id: 'Working Within Remit',          icon: '📋', count: 8 },
+  { id: 'Professional Integrity & Ethics', icon: '⚖️', count: 6 },
+  { id: 'Team Working',                  icon: '🤝', count: 4 },
+  { id: 'Communication',                 icon: '💬', count: 3 },
+  { id: 'Infection Control & Safety',    icon: '🛡️', count: 3 },
+  { id: 'Confidentiality & Consent',     icon: '🔒', count: 2 },
+  { id: 'Personal Development',          icon: '🌱', count: 1 },
+];
+
+// ===== UTILITIES =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===== AUTH =====
+async function initApp() {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    buildDashboard();
+    showScreen('screen-dashboard');
+  } else {
+    showScreen('screen-login');
+  }
+}
+
+document.getElementById('login-password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+document.getElementById('btn-login').addEventListener('click', doLogin);
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('btn-login');
+  errEl.textContent = '';
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+  const { data, error } = await db.auth.signInWithPassword({ email, password: pw });
+  btn.disabled = false;
+  btn.textContent = 'Sign In';
+  if (error) { errEl.textContent = error.message; return; }
+  currentUser = data.user;
+  buildDashboard();
+  showScreen('screen-dashboard');
+}
+
+document.getElementById('btn-logout').addEventListener('click', async () => {
+  await db.auth.signOut();
+  currentUser = null;
+  showScreen('screen-login');
+});
+
+// ===== DASHBOARD =====
+function buildDashboard() {
+  const grid = document.getElementById('theme-grid');
+  grid.innerHTML = '';
+
+  // All Questions card
+  const allCard = document.createElement('div');
+  allCard.className = 'theme-card all-questions';
+  allCard.innerHTML = `<div class="theme-icon">📚</div><div><div class="theme-name">All 35 Questions</div><div class="theme-count">20 Ranking · 15 Multi-Select</div></div>`;
+  allCard.addEventListener('click', () => goToModeSelect('All Questions'));
+  grid.appendChild(allCard);
+
+  // Frameworks card
+  const fwCard = document.createElement('div');
+  fwCard.className = 'theme-card frameworks-card';
+  fwCard.innerHTML = `<span class="theme-icon">🗺️</span><div><div class="theme-name">Frameworks &amp; Strategy</div><div class="theme-count">Priority Pyramid · Golden Rules · How to rank</div></div>`;
+  fwCard.addEventListener('click', () => showScreen('screen-frameworks'));
+  grid.appendChild(fwCard);
+
+  // Theme cards
+  THEME_CONFIG.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'theme-card';
+    card.innerHTML = `<span class="theme-icon">${t.icon}</span><div class="theme-name">${t.id}</div><div class="theme-count">${t.count} question${t.count !== 1 ? 's' : ''}</div>`;
+    card.addEventListener('click', () => goToModeSelect(t.id));
+    grid.appendChild(card);
+  });
+}
+
+// ===== FRAMEWORKS =====
+document.getElementById('btn-frameworks-back').addEventListener('click', () => showScreen('screen-dashboard'));
+
+// ===== MODE SELECT =====
+function goToModeSelect(theme) {
+  sessionTheme = theme;
+  const qs = theme === 'All Questions'
+    ? SJT_QUESTIONS
+    : SJT_QUESTIONS.filter(q => q.theme === theme);
+  document.getElementById('mode-theme-title').textContent = theme;
+  document.getElementById('mode-select-title').textContent = theme === 'All Questions' ? 'All 35 Questions' : theme;
+  document.getElementById('mode-question-count').textContent = `${qs.length} question${qs.length !== 1 ? 's' : ''} · ${qs.filter(q=>q.type==='RANKING').length} Ranking + ${qs.filter(q=>q.type==='MULTI_SELECT').length} Multi-Select`;
+  showScreen('screen-mode-select');
+}
+document.getElementById('btn-mode-back').addEventListener('click', () => showScreen('screen-dashboard'));
+document.getElementById('btn-study-mode').addEventListener('click', () => startSession('study'));
+document.getElementById('btn-timed-mode').addEventListener('click', () => startSession('timed'));
+
+// ===== SESSION =====
+function startSession(mode) {
+  sessionMode = mode;
+  const allQs = sessionTheme === 'All Questions'
+    ? SJT_QUESTIONS
+    : SJT_QUESTIONS.filter(q => q.theme === sessionTheme);
+  sessionQuestions = shuffle([...allQs]);
+  currentIndex = 0;
+  score = 0;
+  sessionResults = [];
+  sessionStartTime = Date.now();
+  showQuestion(0);
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ===== QUESTION RENDERING =====
+function showQuestion(idx) {
+  if (idx >= sessionQuestions.length) { endSession(); return; }
+  currentIndex = idx;
+  const q = sessionQuestions[idx];
+
+  // Header
+  const pct = (idx / sessionQuestions.length) * 100;
+  document.getElementById('q-progress-fill').style.width = pct + '%';
+  document.getElementById('q-num').textContent = `Q${idx + 1} of ${sessionQuestions.length}`;
+  document.getElementById('q-type-tag').textContent = q.type === 'RANKING' ? 'Rank 1→5' : 'Choose 3';
+  document.getElementById('q-theme-label').textContent = q.theme;
+
+  // Reset state
+  rankingSlots = [null, null, null, null, null];
+  selectedAnswers = new Set();
+  document.getElementById('btn-submit-answer').disabled = true;
+
+  // Timer
+  clearInterval(timerInterval);
+  const timerEl = document.getElementById('q-timer');
+  if (sessionMode === 'timed') {
+    timeLeft = 120;
+    timerEl.style.display = 'block';
+    timerEl.textContent = formatTime(timeLeft);
+    timerEl.className = 'question-timer';
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = formatTime(timeLeft);
+      if (timeLeft <= 30) timerEl.className = 'question-timer warning';
+      if (timeLeft <= 10) timerEl.className = 'question-timer danger';
+      if (timeLeft <= 0) { clearInterval(timerInterval); submitAnswer(true); }
+    }, 1000);
+  } else {
+    timerEl.style.display = 'none';
+  }
+
+  // Body
+  if (q.type === 'RANKING') renderRanking(q);
+  else renderMultiSelect(q);
+
+  showScreen('screen-question');
+}
+
+function formatTime(s) {
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+
+function renderRanking(q) {
+  const body = document.getElementById('question-body');
+  const optLetters = Object.keys(q.options);
+
+  let slotsHtml = '<div class="ranking-slots">';
+  for (let i = 0; i < 5; i++) {
+    slotsHtml += `<div class="rank-slot" id="slot-${i}" data-slot="${i}"><div class="slot-num">${i+1}${slotLabel(i)}</div><div class="slot-letter" id="slot-letter-${i}"><span class="slot-empty">—</span></div></div>`;
+  }
+  slotsHtml += '</div>';
+
+  let optsHtml = '<div class="options-list">';
+  optLetters.forEach(letter => {
+    optsHtml += `<div class="option-card" id="opt-${letter}" data-letter="${letter}"><div class="option-letter">${letter}</div><div class="option-text">${q.options[letter]}</div></div>`;
+  });
+  optsHtml += '</div>';
+
+  body.innerHTML = `
+    <div class="question-scenario">${q.scenario}</div>
+    <div class="question-instruction">Rank most (1) → least (5) appropriate</div>
+    ${slotsHtml}
+    ${optsHtml}`;
+
+  // Slot click: remove
+  document.querySelectorAll('.rank-slot').forEach(slot => {
+    slot.addEventListener('click', () => {
+      const idx = parseInt(slot.dataset.slot);
+      const letter = rankingSlots[idx];
+      if (!letter) return;
+      rankingSlots[idx] = null;
+      renderSlots();
+      document.getElementById('opt-' + letter).classList.remove('used');
+      updateSubmitBtn();
+    });
+  });
+
+  // Option click: place
+  document.querySelectorAll('.option-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (card.classList.contains('used')) return;
+      const letter = card.dataset.letter;
+      const nextEmpty = rankingSlots.indexOf(null);
+      if (nextEmpty === -1) return;
+      rankingSlots[nextEmpty] = letter;
+      card.classList.add('used');
+      renderSlots();
+      updateSubmitBtn();
+    });
+  });
+}
+
+function slotLabel(i) {
+  const labels = ['st','nd','rd','th','th'];
+  return labels[i];
+}
+
+function renderSlots() {
+  for (let i = 0; i < 5; i++) {
+    const slot = document.getElementById('slot-' + i);
+    const letterEl = document.getElementById('slot-letter-' + i);
+    if (rankingSlots[i]) {
+      slot.classList.add('filled');
+      letterEl.innerHTML = rankingSlots[i];
+    } else {
+      slot.classList.remove('filled');
+      letterEl.innerHTML = '<span class="slot-empty">—</span>';
+    }
+  }
+}
+
+function renderMultiSelect(q) {
+  const body = document.getElementById('question-body');
+  const optLetters = Object.keys(q.options);
+
+  let optsHtml = '<div class="options-list">';
+  optLetters.forEach(letter => {
+    optsHtml += `<div class="option-card" id="opt-${letter}" data-letter="${letter}"><div class="option-letter">${letter}</div><div class="option-text">${q.options[letter]}</div></div>`;
+  });
+  optsHtml += '</div>';
+
+  body.innerHTML = `
+    <div class="question-scenario">${q.scenario}</div>
+    <div class="question-instruction">Select exactly 3 most appropriate actions</div>
+    <div class="multiselect-counter" id="ms-counter">0 / 3 selected</div>
+    ${optsHtml}`;
+
+  document.querySelectorAll('.option-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const letter = card.dataset.letter;
+      if (selectedAnswers.has(letter)) {
+        selectedAnswers.delete(letter);
+        card.classList.remove('selected');
+      } else {
+        if (selectedAnswers.size >= 3) { showToast('Deselect one before choosing another'); return; }
+        selectedAnswers.add(letter);
+        card.classList.add('selected');
+      }
+      const counter = document.getElementById('ms-counter');
+      counter.textContent = `${selectedAnswers.size} / 3 selected`;
+      counter.className = selectedAnswers.size === 3 ? 'multiselect-counter ready' : 'multiselect-counter';
+      updateSubmitBtn();
+    });
+  });
+}
+
+function updateSubmitBtn() {
+  const q = sessionQuestions[currentIndex];
+  let ready = false;
+  if (q.type === 'RANKING') ready = rankingSlots.every(s => s !== null);
+  else ready = selectedAnswers.size === 3;
+  document.getElementById('btn-submit-answer').disabled = !ready;
+}
+
+// ===== SUBMIT =====
+document.getElementById('btn-submit-answer').addEventListener('click', () => submitAnswer(false));
+
+function submitAnswer(timedOut) {
+  clearInterval(timerInterval);
+  const q = sessionQuestions[currentIndex];
+  let result;
+
+  if (q.type === 'RANKING') {
+    const userOrder = rankingSlots.filter(s => s !== null);
+    if (!timedOut && userOrder.length < 5) { showToast('Please rank all 5 options'); return; }
+    const correctOrder = q.correctOrder;
+    let posCorrect = 0;
+    userOrder.forEach((letter, i) => { if (letter === correctOrder[i]) posCorrect++; });
+    const totalPositions = 5;
+    result = { type: 'RANKING', userOrder, correctOrder, posCorrect, totalPositions, timedOut };
+    score += posCorrect;
+  } else {
+    const userAnswers = [...selectedAnswers].sort();
+    if (!timedOut && userAnswers.length < 3) { showToast('Please select exactly 3 options'); return; }
+    const correctAnswers = q.correctAnswers.sort();
+    const allCorrect = correctAnswers.every(a => userAnswers.includes(a)) && userAnswers.length === 3;
+    result = { type: 'MULTI_SELECT', userAnswers, correctAnswers, allCorrect, timedOut };
+    if (allCorrect) score++;
+  }
+
+  sessionResults.push({ questionId: q.id, result });
+  showExplanation(q, result);
+}
+
+// ===== EXPLANATION =====
+function showExplanation(q, result) {
+  const content = document.getElementById('explanation-content');
+  let html = '';
+
+  // Result banner
+  if (q.type === 'RANKING') {
+    const pct = Math.round((result.posCorrect / result.totalPositions) * 100);
+    const cls = result.posCorrect === 5 ? 'correct' : result.posCorrect >= 3 ? 'partial' : 'incorrect';
+    const icon = result.posCorrect === 5 ? '✅' : result.posCorrect >= 3 ? '🟡' : '❌';
+    const label = result.posCorrect === 5 ? 'Perfect ranking!' : `${result.posCorrect} / 5 positions correct`;
+    html += `<div class="result-banner ${cls}"><div class="result-icon">${icon}</div><div class="result-title">${label}</div>${result.timedOut ? '<div class="result-sub">Time ran out</div>' : ''}</div>`;
+
+    // Answer display
+    html += `<div class="ranking-answer-display"><h4>Your ranking vs correct order</h4>`;
+    for (let i = 0; i < 5; i++) {
+      const userLetter = result.userOrder[i];
+      const correctLetter = result.correctOrder[i];
+      const isCorrect = userLetter === correctLetter;
+      html += `<div class="answer-row ${isCorrect ? 'user-correct' : 'user-wrong'}">
+        <div class="rank-badge">${i+1}</div>
+        <span>You: <strong>${userLetter || '—'}</strong></span>
+        <span style="margin-left:8px;color:var(--text-muted)">→ Correct: <strong>${correctLetter}</strong></span>
+        <span class="${isCorrect ? 'correct-mark' : 'wrong-mark'}">${isCorrect ? '✓' : '✗'}</span>
+      </div>`;
+    }
+    html += `</div>`;
+  } else {
+    const cls = result.allCorrect ? 'correct' : 'incorrect';
+    const icon = result.allCorrect ? '✅' : '❌';
+    const label = result.allCorrect ? 'All 3 correct!' : 'Not all correct';
+    html += `<div class="result-banner ${cls}"><div class="result-icon">${icon}</div><div class="result-title">${label}</div><div class="result-sub">Correct: ${result.correctAnswers.join(', ')} · You chose: ${result.userAnswers.join(', ') || '—'}</div>${result.timedOut ? '<div class="result-sub">Time ran out</div>' : ''}</div>`;
+  }
+
+  // Rationale box
+  html += `<div class="rationale-box"><strong>Key principle:</strong> ${q.explanation.rationale}</div>`;
+
+  // Per-option explanations
+  html += `<div class="option-explanations">`;
+  const optLetters = Object.keys(q.options);
+  optLetters.forEach(letter => {
+    const expl = q.explanation[letter] || '';
+    const isCorrect = q.type === 'MULTI_SELECT'
+      ? result.correctAnswers.includes(letter)
+      : null;
+    const cls = q.type === 'MULTI_SELECT'
+      ? (isCorrect ? 'correct-opt' : 'incorrect-opt')
+      : '';
+    const rankPos = q.type === 'RANKING' ? result.correctOrder.indexOf(letter) + 1 : null;
+    const label = q.type === 'RANKING'
+      ? `${letter} — Rank ${rankPos}`
+      : `${letter} — ${isCorrect ? 'Correct ✓' : 'Incorrect ✗'}`;
+    html += `<div class="opt-explain ${cls}"><span class="opt-label">${label}</span>${expl}</div>`;
+  });
+  html += `</div>`;
+
+  content.innerHTML = html;
+
+  // Header counter
+  document.getElementById('expl-title').textContent = q.theme;
+  document.getElementById('expl-counter').textContent = `${currentIndex + 1} / ${sessionQuestions.length}`;
+
+  // Next button label
+  const nextBtn = document.getElementById('btn-next-question');
+  nextBtn.textContent = currentIndex + 1 < sessionQuestions.length ? 'Next Question →' : 'See Results';
+
+  showScreen('screen-explanation');
+}
+
+document.getElementById('btn-next-question').addEventListener('click', () => {
+  const next = currentIndex + 1;
+  if (next >= sessionQuestions.length) endSession();
+  else showQuestion(next);
+});
+
+// ===== END SESSION =====
+async function endSession() {
+  clearInterval(timerInterval);
+  const durationSec = Math.round((Date.now() - sessionStartTime) / 1000);
+
+  // Calculate totals
+  const rankingQs = sessionResults.filter(r => r.result.type === 'RANKING');
+  const msQs = sessionResults.filter(r => r.result.type === 'MULTI_SELECT');
+  const totalRankingPositions = rankingQs.length * 5;
+  const correctRankingPositions = rankingQs.reduce((s, r) => s + r.result.posCorrect, 0);
+  const correctMs = msQs.filter(r => r.result.allCorrect).length;
+
+  // Summary screen
+  const rankPct = totalRankingPositions > 0 ? Math.round((correctRankingPositions / totalRankingPositions) * 100) : null;
+  const msPct = msQs.length > 0 ? Math.round((correctMs / msQs.length) * 100) : null;
+
+  let overallLabel, overallPct;
+  if (rankingQs.length > 0 && msQs.length > 0) {
+    overallPct = Math.round(((correctRankingPositions / totalRankingPositions) * 0.5 + (correctMs / msQs.length) * 0.5) * 100);
+  } else if (rankingQs.length > 0) {
+    overallPct = rankPct;
+  } else {
+    overallPct = msPct;
+  }
+
+  document.getElementById('summary-score-big').textContent = overallPct + '%';
+  document.getElementById('summary-score-label').textContent = sessionTheme;
+  document.getElementById('summary-score-pct').textContent = overallPct >= 80 ? '🏆 Above 80% benchmark!' : overallPct >= 60 ? '🟡 Getting there — keep going' : '📚 Keep practising — review the explanations';
+  document.getElementById('summary-time').textContent = `Time: ${Math.floor(durationSec/60)}m ${durationSec%60}s · ${sessionQuestions.length} questions`;
+
+  let breakdownHtml = '<h3>Breakdown</h3>';
+  if (rankingQs.length > 0) {
+    breakdownHtml += `<div class="breakdown-row"><span class="breakdown-label">Ranking positions correct</span><span class="breakdown-value">${correctRankingPositions} / ${totalRankingPositions} (${rankPct}%)</span></div>`;
+  }
+  if (msQs.length > 0) {
+    breakdownHtml += `<div class="breakdown-row"><span class="breakdown-label">Multi-select fully correct</span><span class="breakdown-value">${correctMs} / ${msQs.length} (${msPct}%)</span></div>`;
+  }
+  breakdownHtml += `<div class="breakdown-row"><span class="breakdown-label">Mode</span><span class="breakdown-value">${sessionMode === 'timed' ? '⏱ Timed' : '📖 Study'}</span></div>`;
+  document.getElementById('summary-breakdown').innerHTML = breakdownHtml;
+
+  showScreen('screen-summary');
+
+  // Save to Supabase
+  if (currentUser) {
+    const qtype = rankingQs.length > 0 && msQs.length > 0 ? 'MIXED' : rankingQs.length > 0 ? 'RANKING' : 'MULTI_SELECT';
+    try {
+      await db.from('sjt_sessions').insert({
+        user_id: currentUser.id,
+        theme: sessionTheme,
+        question_type: qtype,
+        mode: sessionMode,
+        score: overallPct,
+        total_questions: sessionQuestions.length,
+        duration_seconds: durationSec
+      });
+    } catch (e) { /* silent — offline or table not yet created */ }
+  }
+}
+
+document.getElementById('btn-summary-home').addEventListener('click', () => showScreen('screen-dashboard'));
+document.getElementById('btn-back-dashboard-summary').addEventListener('click', () => showScreen('screen-dashboard'));
+document.getElementById('btn-retry-session').addEventListener('click', () => startSession(sessionMode));
+
+// ===== BOOT =====
+initApp();
+</script>
+</body>
+</html>

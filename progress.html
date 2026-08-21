@@ -97,11 +97,7 @@
 <div id="pw-screen" class="password-screen">
   <div class="password-card">
     <h2>SJT Progress Dashboard</h2>
-    <p>Aleeza's SJT practice — sign in with your account.</p>
-    <div class="form-group">
-      <label>Email</label>
-      <input type="email" id="pw-email" autocomplete="username" placeholder="you@example.com">
-    </div>
+    <p>Aleeza's SJT practice — enter the family password to view.</p>
     <div class="form-group">
       <label>Password</label>
       <input type="password" id="pw-input" autocomplete="current-password" placeholder="••••••••">
@@ -192,34 +188,38 @@ function formatDuration(secs) {
 }
 
 // ── SIGN IN ──
+// A dedicated "parent viewer" Supabase account (not Aleeza's own login) backs
+// this — its email is fixed here so the visible screen only asks for the one
+// family password. This is still a real Supabase sign-in under the hood, not
+// a local check: RLS still decides what this page can read, same as before.
+const PARENT_VIEWER_EMAIL = 'parents.view@aleeza-sjt.internal';
+
 $('pw-btn').addEventListener('click', signIn);
 $('pw-input').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
-$('pw-email').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
 $('signout-btn').addEventListener('click', signOut);
 
 async function signIn() {
-  const email = $('pw-email').value.trim();
   const pass = $('pw-input').value;
   const err = $('pw-error');
   const btn = $('pw-btn');
   err.textContent = '';
-  if (!email || !pass) { err.textContent = 'Enter your email and password.'; return; }
+  if (!pass) { err.textContent = 'Enter the password.'; return; }
   if (!sb) { err.textContent = 'Supabase not configured — check js/config.js'; return; }
 
   btn.disabled = true;
   btn.textContent = 'Signing in…';
-  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  const { data, error } = await sb.auth.signInWithPassword({ email: PARENT_VIEWER_EMAIL, password: pass });
   btn.disabled = false;
   btn.textContent = 'View Dashboard';
 
-  if (error) { err.textContent = error.message; $('pw-input').value = ''; return; }
+  if (error) { err.textContent = 'Incorrect password.'; $('pw-input').value = ''; return; }
   showDashboard(data.user);
 }
 
 function showDashboard(user) {
   $('pw-screen').style.display = 'none';
   $('main-dashboard').style.display = 'flex';
-  $('signed-in-as').textContent = user && user.email ? user.email : '';
+  $('signed-in-as').textContent = 'Family view';
   loadProgressData();
 }
 
@@ -252,12 +252,11 @@ async function loadProgressData() {
 
   if (!sessions || !sessions.length) {
     $('last-updated').innerHTML =
-      'No sessions visible for this account. This means either Aleeza genuinely ' +
-      'hasn\'t completed anything yet (opening the app or starting the Frameworks ' +
-      'check doesn\'t save a row — only completing a check or a practice session does), ' +
-      'or — if you know she has — the admin read policy may not be active: run ' +
-      '<code>admin_policy.sql</code> in the Supabase SQL Editor, then reload. ' +
-      'Tip: signing in with Aleeza\'s own account always shows her data immediately, no SQL needed.';
+      'No sessions visible. This means either Aleeza genuinely hasn\'t completed ' +
+      'anything yet (opening the app or starting the Frameworks check doesn\'t save ' +
+      'a row — only completing a check or a practice session does), or — if you know ' +
+      'she has — the family viewer\'s read policy hasn\'t been set up yet: run ' +
+      '<code>parent_viewer_policy.sql</code> once in the Supabase SQL Editor, then reload.';
     renderWindows([]);
     renderActivityStrip([]);
     renderStats([]);

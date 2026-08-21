@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress Dashboard — Aleeza SJT</title>
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    body { background: var(--surface-2); }
+    .progress-header {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .progress-header .logo { font-weight: 700; font-size: 17px; flex: 1; }
+    .progress-header .logo span { opacity: 0.8; font-weight: 500; }
+    .content { padding: 20px; max-width: 900px; margin: 0 auto; }
+    .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin: 24px 0 10px; }
+    .section-title:first-child { margin-top: 0; }
+
+    /* Status panel */
+    .status-panel { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 8px; }
+    .status-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; }
+    .status-row .status-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+    .status-row .status-label { flex: 1; color: var(--text); }
+    .status-row .status-detail { color: var(--text-muted); font-size: 12px; }
+
+    /* Window cards: today / yesterday / this week */
+    .window-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .window-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 12px; text-align: center; }
+    .window-card .window-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px; }
+    .window-card .window-sessions { font-size: 24px; font-weight: 700; color: var(--primary-dark); }
+    .window-card .window-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Overview stats */
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 8px; }
+    @media(min-width:500px) { .stat-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 14px; text-align: center; }
+    .stat-card .stat-val { font-size: 26px; font-weight: 700; color: var(--primary-dark); }
+    .stat-card .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* 7-day activity strip */
+    .activity-strip { display: flex; align-items: flex-end; gap: 8px; height: 90px; background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px 10px; margin-bottom: 20px; }
+    .activity-day { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .activity-bar-wrap { flex: 1; display: flex; align-items: flex-end; width: 100%; justify-content: center; }
+    .activity-bar { width: 60%; min-height: 2px; background: var(--primary); border-radius: 3px 3px 0 0; transition: height 0.3s; }
+    .activity-bar.empty { background: var(--border); }
+    .activity-day-label { font-size: 10px; color: var(--text-muted); margin-top: 6px; font-weight: 600; }
+    .activity-day-mins { font-size: 9px; color: var(--text-muted); }
+
+    /* Theme heatmap */
+    .heatmap { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+    @media(min-width:600px) { .heatmap { grid-template-columns: repeat(4, 1fr); } }
+    .heat-card { border-radius: var(--radius); padding: 14px 12px; text-align: center; border: 1.5px solid var(--border); box-shadow: var(--shadow); background: white; }
+    .heat-card .heat-topic { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: var(--text); line-height: 1.3; }
+    .heat-card .heat-pct { font-size: 24px; font-weight: 700; }
+    .heat-card .heat-sessions { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+    .heat-card.pass { background: var(--success-bg); border-color: #a7e3c8; }
+    .heat-card.pass .heat-pct { color: var(--success); }
+    .heat-card.mid { background: var(--warning-bg); border-color: #f5d38a; }
+    .heat-card.mid .heat-pct { color: var(--warning); }
+    .heat-card.fail { background: var(--danger-bg); border-color: #f3aca4; }
+    .heat-card.fail .heat-pct { color: var(--danger); }
+    .heat-card.empty .heat-pct { color: var(--text-muted); font-size: 16px; }
+
+    /* Readiness banner */
+    .readiness-banner { border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow); }
+    .readiness-banner.pass { background: var(--success-bg); color: var(--success); }
+    .readiness-banner.mid { background: var(--warning-bg); color: var(--warning); }
+    .readiness-banner.fail { background: var(--danger-bg); color: var(--danger); }
+
+    /* Session history table */
+    .sessions-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sessions-table th { background: var(--primary-dark); color: #fff; padding: 9px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .sessions-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .sessions-table tr:nth-child(even) td { background: var(--surface-2); }
+    .sessions-table tr:last-child td { border-bottom: none; }
+    .score-badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-weight: 700; font-size: 12px; }
+    .score-badge.pass { background: var(--success-bg); color: var(--success); }
+    .score-badge.mid { background: var(--warning-bg); color: var(--warning); }
+    .score-badge.fail { background: var(--danger-bg); color: var(--danger); }
+    .mode-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 6px; border-radius: 6px; background: var(--primary-light); color: var(--primary-dark); }
+
+    .table-wrap { overflow-x: auto; background: white; border-radius: var(--radius); border: 1.5px solid var(--border); box-shadow: var(--shadow); }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+
+    .password-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; background: linear-gradient(160deg, var(--primary-dark) 0%, var(--primary) 100%); padding: 24px 16px; }
+    .password-card { background: #fff; border-radius: 16px; padding: 32px 28px; width: 100%; max-width: 380px; box-shadow: 0 8px 40px rgba(0,0,0,0.2); text-align: center; }
+    .password-card h2 { color: var(--primary-dark); margin-bottom: 6px; font-size: 20px; }
+    .password-card p { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+<!-- Sign-in gate — a real Supabase sign-in, not a local password check, since
+     row-level security decides what this page can read from sjt_sessions. -->
+<div id="pw-screen" class="password-screen">
+  <div class="password-card">
+    <h2>SJT Progress Dashboard</h2>
+    <p>Aleeza's SJT practice — sign in with your account.</p>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="pw-email" autocomplete="username" placeholder="you@example.com">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="pw-input" autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <button class="btn-primary" id="pw-btn">View Dashboard</button>
+    <div class="error-msg" id="pw-error"></div>
+  </div>
+</div>
+
+<!-- Main dashboard -->
+<div id="main-dashboard" style="display:none; flex-direction:column; min-height:100vh;">
+  <div class="progress-header">
+    <div class="logo">SJT <span>Progress</span></div>
+    <span id="signed-in-as" style="color:rgba(255,255,255,0.7); font-size:11px; margin-right:12px;"></span>
+    <button id="signout-btn" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:12px;cursor:pointer;padding:6px 10px;border-radius:8px;margin-right:8px;">Sign out</button>
+    <a href="index.html" style="color:rgba(255,255,255,0.8); font-size:12px; text-decoration:none;">← Back to app</a>
+  </div>
+
+  <div class="content">
+    <p id="last-updated" style="color:var(--text-muted); font-size:12px; margin-bottom:16px;"></p>
+
+    <div class="section-title">System Status</div>
+    <div class="status-panel" id="status-panel"><!-- populated by JS --></div>
+
+    <div class="section-title">Activity — today, yesterday, this week</div>
+    <div class="window-grid" id="window-grid">
+      <div class="window-card"><div class="window-label">Today</div><div class="window-sessions">—</div><div class="window-sub">—</div></div>
+      <div class="window-card"><div class="window-label">Yesterday</div><div class="window-sessions">—</div><div class="window-sub">—</div></div>
+      <div class="window-card"><div class="window-label">Last 7 days</div><div class="window-sessions">—</div><div class="window-sub">—</div></div>
+    </div>
+
+    <div class="activity-strip" id="activity-strip"><!-- populated by JS --></div>
+
+    <div class="section-title">Overview (all time)</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-val" id="stat-sessions">—</div><div class="stat-lbl">Sessions</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-questions">—</div><div class="stat-lbl">Questions</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-avg">—</div><div class="stat-lbl">Avg score</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-time">—</div><div class="stat-lbl">Time spent</div></div>
+    </div>
+
+    <div id="readiness-section"></div>
+
+    <div class="section-title">Theme status</div>
+    <div class="heatmap" id="theme-heatmap"><!-- populated by JS --></div>
+
+    <div class="section-title">All sessions</div>
+    <div class="table-wrap">
+      <table class="sessions-table">
+        <thead><tr><th>Date</th><th>Theme</th><th>Mode</th><th>Score</th><th>Time</th></tr></thead>
+        <tbody id="sessions-tbody"><tr><td colspan="5" class="empty-state">No sessions yet.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/questions_batch_2.js"></script>
+<script src="js/questions_batch_3.js"></script>
+<script src="js/frameworks_check.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+
+const sb = (typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL)
+  ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+function $(id) { return document.getElementById(id); }
+
+function scoreClass(pct) {
+  if (pct >= 80) return 'pass';
+  if (pct >= 60) return 'mid';
+  return 'fail';
+}
+
+function formatDate(iso) {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function formatDuration(secs) {
+  secs = secs || 0;
+  if (secs < 60) return secs + 's';
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+// ── SIGN IN ──
+$('pw-btn').addEventListener('click', signIn);
+$('pw-input').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+$('pw-email').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+$('signout-btn').addEventListener('click', signOut);
+
+async function signIn() {
+  const email = $('pw-email').value.trim();
+  const pass = $('pw-input').value;
+  const err = $('pw-error');
+  const btn = $('pw-btn');
+  err.textContent = '';
+  if (!email || !pass) { err.textContent = 'Enter your email and password.'; return; }
+  if (!sb) { err.textContent = 'Supabase not configured — check js/config.js'; return; }
+
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false;
+  btn.textContent = 'View Dashboard';
+
+  if (error) { err.textContent = error.message; $('pw-input').value = ''; return; }
+  showDashboard(data.user);
+}
+
+function showDashboard(user) {
+  $('pw-screen').style.display = 'none';
+  $('main-dashboard').style.display = 'flex';
+  $('signed-in-as').textContent = user && user.email ? user.email : '';
+  loadProgressData();
+}
+
+async function signOut() {
+  if (sb) await sb.auth.signOut();
+  location.reload();
+}
+
+(async function initProgress() {
+  if (!sb) return;
+  const { data } = await sb.auth.getSession();
+  if (data && data.session && data.session.user) showDashboard(data.session.user);
+})();
+
+// ── LOAD DATA ──
+async function loadProgressData() {
+  if (!sb) { $('last-updated').textContent = 'Supabase not configured.'; return; }
+
+  const { data: sessions, error } = await sb
+    .from('sjt_sessions')
+    .select('*')
+    .order('completed_at', { ascending: false });
+
+  renderStatusPanel(sessions, error);
+
+  if (error) {
+    $('last-updated').textContent = 'Error loading data: ' + error.message;
+    return;
+  }
+
+  if (!sessions || !sessions.length) {
+    $('last-updated').innerHTML =
+      'No sessions visible for this account. This means either Aleeza genuinely ' +
+      'hasn\'t completed anything yet (opening the app or starting the Frameworks ' +
+      'check doesn\'t save a row — only completing a check or a practice session does), ' +
+      'or — if you know she has — the admin read policy may not be active: run ' +
+      '<code>admin_policy.sql</code> in the Supabase SQL Editor, then reload. ' +
+      'Tip: signing in with Aleeza\'s own account always shows her data immediately, no SQL needed.';
+    renderWindows([]);
+    renderActivityStrip([]);
+    renderStats([]);
+    renderHeatmap([]);
+    renderTable([]);
+    return;
+  }
+
+  $('last-updated').textContent = `Last updated: ${formatDate(sessions[0].completed_at)} · ${sessions.length} session${sessions.length !== 1 ? 's' : ''} total`;
+  renderWindows(sessions);
+  renderActivityStrip(sessions);
+  renderStats(sessions);
+  renderReadiness(sessions);
+  renderHeatmap(sessions);
+  renderTable(sessions);
+}
+
+// ── SYSTEM STATUS ── live self-diagnostic, not a doc that can go stale.
+function renderStatusPanel(sessions, error) {
+  const rows = [];
+
+  if (error) {
+    rows.push({ icon: '⏳', label: 'Database connection', detail: `Query failed: ${error.message} — likely sjt_sessions doesn't exist yet. Run supabase_schema.sql in the Supabase SQL Editor.` });
+  } else {
+    rows.push({ icon: '✅', label: 'Database connection & read access', detail: `Query succeeded for this account (${sessions ? sessions.length : 0} row${sessions && sessions.length === 1 ? '' : 's'} visible).` });
+  }
+
+  const qCount = (typeof SJT_QUESTIONS !== 'undefined') ? SJT_QUESTIONS.length : 0;
+  rows.push({ icon: qCount > 0 ? '✅' : '⏳', label: 'Question bank loaded', detail: `${qCount} question${qCount !== 1 ? 's' : ''} across all batches.` });
+
+  const fwCount = (typeof FRAMEWORKS_CHECK_QUESTIONS !== 'undefined') ? FRAMEWORKS_CHECK_QUESTIONS.length : 0;
+  rows.push({ icon: fwCount > 0 ? '✅' : '⏳', label: 'Frameworks understanding-check loaded', detail: `${fwCount} check question${fwCount !== 1 ? 's' : ''}.` });
+
+  const mockCount = (typeof window.SJT_MOCK_PAPERS !== 'undefined') ? window.SJT_MOCK_PAPERS.length : 0;
+  rows.push({ icon: mockCount > 0 ? '✅' : 'ℹ️', label: 'Timed mock papers loaded', detail: mockCount > 0 ? `${mockCount} mock paper(s) at real exam format.` : 'Not built yet — planned for Week 3 of the extension plan, not a fault.' });
+
+  $('status-panel').innerHTML = rows.map(r =>
+    `<div class="status-row"><span class="status-icon">${r.icon}</span><span class="status-label">${r.label}</span><span class="status-detail">${r.detail}</span></div>`
+  ).join('');
+}
+
+// ── TODAY / YESTERDAY / THIS WEEK ──
+function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+
+function summariseWindow(sessions, from, to) {
+  const inWindow = sessions.filter(s => {
+    const t = new Date(s.completed_at);
+    return t >= from && t < to;
+  });
+  const totalQ = inWindow.reduce((s, r) => s + (r.total_questions || 0), 0);
+  const totalTime = inWindow.reduce((s, r) => s + (r.duration_seconds || 0), 0);
+  const avg = inWindow.length ? Math.round(inWindow.reduce((s, r) => s + (r.score || 0), 0) / inWindow.length) : null;
+  return { count: inWindow.length, totalQ, totalTime, avg };
+}
+
+function renderWindows(sessions) {
+  const now = new Date();
+  const todayStart = startOfDay(now);
+  const yestStart = new Date(todayStart); yestStart.setDate(yestStart.getDate() - 1);
+  const sevenAgo = new Date(todayStart); sevenAgo.setDate(sevenAgo.getDate() - 6); // includes today = 7 days
+
+  const today = summariseWindow(sessions, todayStart, new Date(todayStart.getTime() + 86400000));
+  const yesterday = summariseWindow(sessions, yestStart, todayStart);
+  const week = summariseWindow(sessions, sevenAgo, new Date(todayStart.getTime() + 86400000));
+
+  const cards = [
+    { label: 'Today', w: today },
+    { label: 'Yesterday', w: yesterday },
+    { label: 'Last 7 days', w: week }
+  ];
+
+  $('window-grid').innerHTML = cards.map(c => `
+    <div class="window-card">
+      <div class="window-label">${c.label}</div>
+      <div class="window-sessions">${c.w.count}</div>
+      <div class="window-sub">${c.w.count ? `${c.w.totalQ} Qs · ${formatDuration(c.w.totalTime)}${c.w.avg !== null ? ' · avg ' + c.w.avg + '%' : ''}` : 'No sessions'}</div>
+    </div>`).join('');
+}
+
+function renderActivityStrip(sessions) {
+  const now = new Date();
+  const todayStart = startOfDay(now);
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const dayStart = new Date(todayStart); dayStart.setDate(dayStart.getDate() - i);
+    const dayEnd = new Date(dayStart.getTime() + 86400000);
+    const w = summariseWindow(sessions, dayStart, dayEnd);
+    days.push({ date: dayStart, mins: Math.round(w.totalTime / 60), count: w.count });
+  }
+  const maxMins = Math.max(1, ...days.map(d => d.mins));
+  $('activity-strip').innerHTML = days.map(d => {
+    const heightPct = d.mins > 0 ? Math.max(8, Math.round((d.mins / maxMins) * 100)) : 2;
+    const label = d.date.toLocaleDateString('en-GB', { weekday: 'narrow' });
+    return `<div class="activity-day">
+      <div class="activity-bar-wrap"><div class="activity-bar${d.mins === 0 ? ' empty' : ''}" style="height:${heightPct}%"></div></div>
+      <div class="activity-day-label">${label}</div>
+      <div class="activity-day-mins">${d.mins > 0 ? d.mins + 'm' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── OVERVIEW STATS ── note: sjt_sessions.score is already a 0-100 percentage
+// (computed once at session end), unlike the MCQ app's raw score/total pair.
+function renderStats(sessions) {
+  $('stat-sessions').textContent = sessions.length;
+  $('stat-questions').textContent = sessions.reduce((s, r) => s + (r.total_questions || 0), 0);
+  const avg = sessions.length ? Math.round(sessions.reduce((s, r) => s + (r.score || 0), 0) / sessions.length) : 0;
+  $('stat-avg').textContent = sessions.length ? avg + '%' : '—';
+  const totalTime = sessions.reduce((s, r) => s + (r.duration_seconds || 0), 0);
+  $('stat-time').textContent = formatDuration(totalTime);
+}
+
+function renderReadiness(sessions) {
+  const mocks = sessions.filter(s => s.mode === 'mock').sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
+  if (!mocks.length) { $('readiness-section').innerHTML = ''; return; }
+  const latest = mocks[0];
+  const cls = scoreClass(latest.score);
+  const label = cls === 'pass' ? '🏆 Ready — latest full mock ≥80%' : cls === 'mid' ? '🟡 Getting there — latest full mock 60-79%' : '📚 More work needed — latest full mock below 60%';
+  $('readiness-section').innerHTML = `<div class="readiness-banner ${cls}">${label} (${latest.theme}: ${latest.score}%, ${formatDate(latest.completed_at)})</div>`;
+}
+
+function renderHeatmap(sessions) {
+  const themes = ['Patient-Centred Care', 'Working Within Remit', 'Professional Integrity & Ethics', 'Team Working', 'Communication', 'Infection Control & Safety', 'Confidentiality & Consent', 'Personal Development'];
+  $('theme-heatmap').innerHTML = themes.map(theme => {
+    const ts = sessions.filter(s => s.theme === theme);
+    if (!ts.length) return `<div class="heat-card empty"><div class="heat-topic">${theme}</div><div class="heat-pct">—</div><div class="heat-sessions">Not yet practised</div></div>`;
+    const best = Math.max(...ts.map(s => s.score || 0));
+    const avg = Math.round(ts.reduce((s, r) => s + (r.score || 0), 0) / ts.length);
+    const cls = scoreClass(best);
+    return `<div class="heat-card ${cls}"><div class="heat-topic">${theme}</div><div class="heat-pct">${best}%</div><div class="heat-sessions">Best of ${ts.length} · avg ${avg}%</div></div>`;
+  }).join('');
+}
+
+function renderTable(sessions) {
+  $('sessions-tbody').innerHTML = sessions.map(s => {
+    const cls = scoreClass(s.score || 0);
+    return `<tr>
+      <td>${formatDate(s.completed_at)}</td>
+      <td>${s.theme}</td>
+      <td><span class="mode-tag">${s.mode || '—'}</span></td>
+      <td><span class="score-badge ${cls}">${s.score}%</span></td>
+      <td>${formatDuration(s.duration_seconds)}</td>
+    </tr>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

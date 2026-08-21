@@ -154,6 +154,20 @@ body {
 .theme-count { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 .theme-card.frameworks-card .theme-name { color: var(--primary-dark); font-size: 15px; }
 .theme-card.frameworks-card .theme-count { color: var(--text-muted); font-size: 13px; }
+.theme-card.locked { opacity: 0.55; cursor: pointer; }
+.theme-card.locked .theme-name::after { content: " 🔒"; }
+.theme-card.smart-practice {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+}
+.theme-card.smart-practice .theme-icon { font-size: 32px; }
+.theme-card.smart-practice .theme-name { font-size: 17px; font-weight: 700; color: white; }
+.theme-card.smart-practice .theme-count { font-size: 13px; opacity: 0.9; color: white; }
 
 /* ===== MODE SELECT ===== */
 .mode-select-content { padding: 24px 20px; flex: 1; }
@@ -350,6 +364,13 @@ body {
 .multiselect-counter.ready { border-color: var(--success); color: var(--success); background: var(--success-bg); }
 .option-card.selected { border-color: var(--primary); background: var(--primary-light); }
 .option-card.selected .option-letter { background: var(--primary); color: white; }
+
+/* Frameworks understanding check feedback — overrides .used dimming so the
+   correct/incorrect highlight stays legible after an answer is picked. */
+.option-card.used.correct-opt { opacity: 1; border-color: var(--success); background: var(--success-bg); }
+.option-card.used.correct-opt .option-letter { background: var(--success); color: white; }
+.option-card.used.incorrect-opt { opacity: 1; border-color: var(--danger); background: var(--danger-bg); }
+.option-card.used.incorrect-opt .option-letter { background: var(--danger); color: white; }
 
 .question-footer {
   padding: 16px;

@@ -38,7 +38,7 @@
   </div>
   <div class="dashboard-content">
     <div class="dashboard-welcome">Hello, Aleeza 👋</div>
-    <div class="dashboard-sub">Select a theme to practise, or try all 35 questions.</div>
+    <div class="dashboard-sub" id="dashboard-sub">Select a theme to practise.</div>
     <div class="theme-grid" id="theme-grid"></div>
   </div>
 </div>
@@ -128,6 +128,22 @@
       </ul>
     </div>
 
+    <div class="frameworks-section" id="frameworks-check-cta-wrap">
+      <button class="btn-primary" id="btn-take-frameworks-check">Take the 2-minute understanding check →</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== FRAMEWORKS CHECK ===== -->
+<div id="screen-frameworks-check" class="screen">
+  <div class="app-header">
+    <button class="btn-icon" id="btn-frameworks-check-back">← Back</button>
+    <h1>Understanding Check</h1>
+    <span id="fw-check-counter" style="font-size:13px;opacity:0.8"></span>
+  </div>
+  <div class="frameworks-content" id="frameworks-check-body">
+    <!-- Populated by JS -->
   </div>
 </div>
 
@@ -218,6 +234,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script src="js/questions.js"></script>
+<script src="js/questions_batch_2.js"></script>
+<script src="js/questions_batch_3.js"></script>
+<script src="js/frameworks_check.js"></script>
 <script>
 'use strict';
 
@@ -239,15 +258,17 @@ let selectedAnswers = new Set();
 let sessionResults = [];
 
 // ===== THEME CONFIG =====
+// Icons only — counts are computed live from SJT_QUESTIONS in buildDashboard()
+// so the dashboard never desyncs as new batches are added.
 const THEME_CONFIG = [
-  { id: 'Patient-Centred Care',          icon: '🩺', count: 8 },
-  { id: 'Working Within Remit',          icon: '📋', count: 8 },
-  { id: 'Professional Integrity & Ethics', icon: '⚖️', count: 6 },
-  { id: 'Team Working',                  icon: '🤝', count: 4 },
-  { id: 'Communication',                 icon: '💬', count: 3 },
-  { id: 'Infection Control & Safety',    icon: '🛡️', count: 3 },
-  { id: 'Confidentiality & Consent',     icon: '🔒', count: 2 },
-  { id: 'Personal Development',          icon: '🌱', count: 1 },
+  { id: 'Patient-Centred Care',          icon: '🩺' },
+  { id: 'Working Within Remit',          icon: '📋' },
+  { id: 'Professional Integrity & Ethics', icon: '⚖️' },
+  { id: 'Team Working',                  icon: '🤝' },
+  { id: 'Communication',                 icon: '💬' },
+  { id: 'Infection Control & Safety',    icon: '🛡️' },
+  { id: 'Confidentiality & Consent',     icon: '🔒' },
+  { id: 'Personal Development',          icon: '🌱' },
 ];
 
 // ===== UTILITIES =====
@@ -308,26 +329,34 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
 function buildDashboard() {
   const grid = document.getElementById('theme-grid');
   grid.innerHTML = '';
+  const unlocked = isFrameworksCompleted();
 
-  // All Questions card
+  // All Questions card — counts computed live from SJT_QUESTIONS so this never
+  // desyncs as new batches are added (it used to say "All 35 Questions" as a
+  // hardcoded string even after the bank grew).
+  const totalQs = SJT_QUESTIONS.length;
+  const rankingTotal = SJT_QUESTIONS.filter(q => q.type === 'RANKING').length;
+  const multiTotal = SJT_QUESTIONS.filter(q => q.type === 'MULTI_SELECT').length;
+  document.getElementById('dashboard-sub').textContent = `Select a theme to practise, or try all ${totalQs} questions.`;
   const allCard = document.createElement('div');
-  allCard.className = 'theme-card all-questions';
-  allCard.innerHTML = `<div class="theme-icon">📚</div><div><div class="theme-name">All 35 Questions</div><div class="theme-count">20 Ranking · 15 Multi-Select</div></div>`;
+  allCard.className = 'theme-card all-questions' + (unlocked ? '' : ' locked');
+  allCard.innerHTML = `<div class="theme-icon">📚</div><div><div class="theme-name">All ${totalQs} Questions</div><div class="theme-count">${rankingTotal} Ranking · ${multiTotal} Multi-Select</div></div>`;
   allCard.addEventListener('click', () => goToModeSelect('All Questions'));
   grid.appendChild(allCard);
 
   // Frameworks card
   const fwCard = document.createElement('div');
   fwCard.className = 'theme-card frameworks-card';
-  fwCard.innerHTML = `<span class="theme-icon">🗺️</span><div><div class="theme-name">Frameworks &amp; Strategy</div><div class="theme-count">Priority Pyramid · Golden Rules · How to rank</div></div>`;
+  fwCard.innerHTML = `<span class="theme-icon">🗺️</span><div><div class="theme-name">Frameworks &amp; Strategy</div><div class="theme-count">${unlocked ? 'Priority Pyramid · Golden Rules · How to rank' : 'Start here — required before drilling'}</div></div>`;
   fwCard.addEventListener('click', () => showScreen('screen-frameworks'));
   grid.appendChild(fwCard);
 
-  // Theme cards
+  // Theme cards — counts computed live from SJT_QUESTIONS by filtering on theme
   THEME_CONFIG.forEach(t => {
+    const count = SJT_QUESTIONS.filter(q => q.theme === t.id).length;
     const card = document.createElement('div');
-    card.className = 'theme-card';
-    card.innerHTML = `<span class="theme-icon">${t.icon}</span><div class="theme-name">${t.id}</div><div class="theme-count">${t.count} question${t.count !== 1 ? 's' : ''}</div>`;
+    card.className = 'theme-card' + (unlocked ? '' : ' locked');
+    card.innerHTML = `<span class="theme-icon">${t.icon}</span><div class="theme-name">${t.id}</div><div class="theme-count">${count} question${count !== 1 ? 's' : ''}</div>`;
     card.addEventListener('click', () => goToModeSelect(t.id));
     grid.appendChild(card);
   });
@@ -336,14 +365,126 @@ function buildDashboard() {
 // ===== FRAMEWORKS =====
 document.getElementById('btn-frameworks-back').addEventListener('click', () => showScreen('screen-dashboard'));
 
+// ===== FRAMEWORKS-COMPLETED GATE =====
+// Fast localStorage check for instant UI, same key-per-user pattern as the
+// seen/unseen tracking below. Also mirrored to sjt_sessions as a synthetic
+// row (theme: 'Frameworks Check', mode: 'check') so it can be confirmed
+// server-side / from another device, but localStorage is the source of
+// truth the UI actually gates on.
+function frameworksKey() { return 'aleeza_sjt_frameworks_done_v1_' + (currentUser && currentUser.id ? currentUser.id : 'local'); }
+function isFrameworksCompleted() {
+  try { return localStorage.getItem(frameworksKey()) === '1'; } catch (e) { return false; }
+}
+async function setFrameworksCompleted() {
+  try { localStorage.setItem(frameworksKey(), '1'); } catch (e) { /* storage full/blocked */ }
+  if (currentUser) {
+    try {
+      await db.from('sjt_sessions').insert({
+        user_id: currentUser.id,
+        theme: 'Frameworks Check',
+        question_type: 'MULTI_SELECT',
+        mode: 'check',
+        score: 100,
+        total_questions: FRAMEWORKS_CHECK_QUESTIONS.length,
+        duration_seconds: 0
+      });
+    } catch (e) { /* silent — offline or table not yet created; localStorage still holds the flag */ }
+  }
+}
+
+// ===== FRAMEWORKS CHECK =====
+let fwCheckIndex = 0;
+let fwCheckCorrectCount = 0;
+
+document.getElementById('btn-take-frameworks-check').addEventListener('click', () => {
+  fwCheckIndex = 0;
+  fwCheckCorrectCount = 0;
+  renderFrameworksCheck();
+  showScreen('screen-frameworks-check');
+});
+document.getElementById('btn-frameworks-check-back').addEventListener('click', () => showScreen('screen-frameworks'));
+
+function renderFrameworksCheck() {
+  const body = document.getElementById('frameworks-check-body');
+  document.getElementById('fw-check-counter').textContent = `${fwCheckIndex + 1} / ${FRAMEWORKS_CHECK_QUESTIONS.length}`;
+
+  if (fwCheckIndex >= FRAMEWORKS_CHECK_QUESTIONS.length) {
+    showFrameworksCheckResult();
+    return;
+  }
+
+  const q = FRAMEWORKS_CHECK_QUESTIONS[fwCheckIndex];
+  let optsHtml = '<div class="options-list">';
+  Object.keys(q.options).forEach(letter => {
+    optsHtml += `<div class="option-card" data-letter="${letter}"><div class="option-letter">${letter}</div><div class="option-text">${q.options[letter]}</div></div>`;
+  });
+  optsHtml += '</div>';
+
+  body.innerHTML = `
+    <div class="frameworks-section">
+      <h2>${q.question}</h2>
+      ${optsHtml}
+      <div id="fw-check-feedback" style="margin-top:14px"></div>
+    </div>`;
+
+  document.querySelectorAll('#frameworks-check-body .option-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (card.classList.contains('used')) return; // already answered this one
+      document.querySelectorAll('#frameworks-check-body .option-card').forEach(c => c.classList.add('used'));
+      const letter = card.dataset.letter;
+      const correct = letter === q.correct;
+      card.classList.add(correct ? 'selected' : 'incorrect-opt');
+      if (!correct) {
+        const correctCard = document.querySelector(`#frameworks-check-body .option-card[data-letter="${q.correct}"]`);
+        if (correctCard) correctCard.classList.add('correct-opt');
+      } else {
+        fwCheckCorrectCount++;
+      }
+      const fb = document.getElementById('fw-check-feedback');
+      fb.innerHTML = `<div class="rationale-box"><strong>${correct ? 'Correct.' : 'Not quite.'}</strong> ${q.explanation}</div>
+        <button class="btn-primary" id="fw-check-next" style="margin-top:12px">${correct ? 'Continue →' : 'Try this question again'}</button>`;
+      document.getElementById('fw-check-next').addEventListener('click', () => {
+        if (correct) { fwCheckIndex++; renderFrameworksCheck(); }
+        else { renderFrameworksCheck(); } // re-render same question, unlimited retries
+      });
+    });
+  });
+}
+
+function showFrameworksCheckResult() {
+  const body = document.getElementById('frameworks-check-body');
+  document.getElementById('fw-check-counter').textContent = '';
+  setFrameworksCompleted();
+  body.innerHTML = `
+    <div class="frameworks-section" style="text-align:center">
+      <div class="result-banner correct" style="display:inline-block">
+        <div class="result-icon">✅</div>
+        <div class="result-title">Understanding check complete!</div>
+        <div class="result-sub">The question bank is now unlocked.</div>
+      </div>
+      <div style="margin-top:20px">
+        <button class="btn-primary" id="fw-check-done">Go to Dashboard →</button>
+      </div>
+    </div>`;
+  document.getElementById('fw-check-done').addEventListener('click', () => {
+    buildDashboard();
+    showScreen('screen-dashboard');
+  });
+}
+
 // ===== MODE SELECT =====
 function goToModeSelect(theme) {
+  if (!isFrameworksCompleted()) {
+    showToast('Complete the 2-minute understanding check first');
+    showScreen('screen-frameworks');
+    return;
+  }
   sessionTheme = theme;
   const qs = theme === 'All Questions'
     ? SJT_QUESTIONS
     : SJT_QUESTIONS.filter(q => q.theme === theme);
   document.getElementById('mode-theme-title').textContent = theme;
-  document.getElementById('mode-select-title').textContent = theme === 'All Questions' ? 'All 35 Questions' : theme;
+  document.getElementById('mode-select-title').textContent = theme === 'All Questions' ? `All ${SJT_QUESTIONS.length} Questions` : theme;
   document.getElementById('mode-question-count').textContent = `${qs.length} question${qs.length !== 1 ? 's' : ''} · ${qs.filter(q=>q.type==='RANKING').length} Ranking + ${qs.filter(q=>q.type==='MULTI_SELECT').length} Multi-Select`;
   showScreen('screen-mode-select');
 }

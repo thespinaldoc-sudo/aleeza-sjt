@@ -156,6 +156,11 @@
   <div class="mode-select-content">
     <div class="mode-title" id="mode-select-title">How would you like to practise?</div>
     <div class="mode-sub">Study mode lets you learn as you go. Timed mode simulates the real exam.</div>
+    <div class="qset-pills" id="qset-pills">
+      <button type="button" class="qset-pill" data-qset="new" id="qset-pill-new">🆕 New <span class="qset-pill-count" id="qset-count-new"></span></button>
+      <button type="button" class="qset-pill" data-qset="all" id="qset-pill-all">📋 All <span class="qset-pill-count" id="qset-count-all"></span></button>
+      <button type="button" class="qset-pill" data-qset="done" id="qset-pill-done">✅ Done <span class="qset-pill-count" id="qset-count-done"></span></button>
+    </div>
     <div class="mode-question-count" id="mode-question-count"></div>
     <div class="mode-cards">
       <div class="mode-card" id="btn-study-mode">
@@ -236,6 +241,9 @@
 <script src="js/questions.js"></script>
 <script src="js/questions_batch_2.js"></script>
 <script src="js/questions_batch_3.js"></script>
+<script src="js/questions_batch_4_pcc.js"></script>
+<script src="js/questions_batch_5_topup.js"></script>
+<script src="js/questions_batch_6_communication.js"></script>
 <script src="js/frameworks_check.js"></script>
 <script>
 'use strict';
@@ -256,6 +264,7 @@ let timeLeft = 120;
 let rankingSlots = [];
 let selectedAnswers = new Set();
 let sessionResults = [];
+let sessionQSetMode = 'new'; // 'new' | 'all' | 'done' — which question subset the current session draws from
 
 // ===== THEME CONFIG =====
 // Icons only — counts are computed live from SJT_QUESTIONS in buildDashboard()
@@ -290,6 +299,7 @@ async function initApp() {
   const { data: { session } } = await db.auth.getSession();
   if (session) {
     currentUser = session.user;
+    await migrateSeenFromSupabase();
     buildDashboard();
     showScreen('screen-dashboard');
   } else {
@@ -315,6 +325,7 @@ async function doLogin() {
   btn.textContent = 'Sign In';
   if (error) { errEl.textContent = error.message; return; }
   currentUser = data.user;
+  await migrateSeenFromSupabase();
   buildDashboard();
   showScreen('screen-dashboard');
 }
@@ -337,10 +348,27 @@ function buildDashboard() {
   const totalQs = SJT_QUESTIONS.length;
   const rankingTotal = SJT_QUESTIONS.filter(q => q.type === 'RANKING').length;
   const multiTotal = SJT_QUESTIONS.filter(q => q.type === 'MULTI_SELECT').length;
+  const unseenTotal = countUnseen(SJT_QUESTIONS);
   document.getElementById('dashboard-sub').textContent = `Select a theme to practise, or try all ${totalQs} questions.`;
+
+  // Smart Practice card — the fast path to unseen questions across every
+  // theme, so Aleeza doesn't have to tap through ones she's already done.
+  if (unlocked) {
+    const spCard = document.createElement('div');
+    spCard.className = 'theme-card smart-practice';
+    spCard.innerHTML = unseenTotal > 0
+      ? `<div class="theme-icon">🎯</div><div><div class="theme-name">Smart Practice</div><div class="theme-count">${unseenTotal} question${unseenTotal !== 1 ? 's' : ''} you haven't seen yet, across all themes</div></div>`
+      : `<div class="theme-icon">🎯</div><div><div class="theme-name">Smart Practice</div><div class="theme-count">You've seen every question at least once — nice work. Tap to review.</div></div>`;
+    spCard.addEventListener('click', () => goToModeSelect('Smart Practice'));
+    grid.appendChild(spCard);
+  }
+
+  // All Questions card — counts computed live from SJT_QUESTIONS so this never
+  // desyncs as new batches are added (it used to say "All 35 Questions" as a
+  // hardcoded string even after the bank grew).
   const allCard = document.createElement('div');
   allCard.className = 'theme-card all-questions' + (unlocked ? '' : ' locked');
-  allCard.innerHTML = `<div class="theme-icon">📚</div><div><div class="theme-name">All ${totalQs} Questions</div><div class="theme-count">${rankingTotal} Ranking · ${multiTotal} Multi-Select</div></div>`;
+  allCard.innerHTML = `<div class="theme-icon">📚</div><div><div class="theme-name">All ${totalQs} Questions</div><div class="theme-count">${rankingTotal} Ranking · ${multiTotal} Multi-Select · ${unseenTotal} new</div></div>`;
   allCard.addEventListener('click', () => goToModeSelect('All Questions'));
   grid.appendChild(allCard);
 
@@ -353,10 +381,13 @@ function buildDashboard() {
 
   // Theme cards — counts computed live from SJT_QUESTIONS by filtering on theme
   THEME_CONFIG.forEach(t => {
-    const count = SJT_QUESTIONS.filter(q => q.theme === t.id).length;
+    const themeQs = SJT_QUESTIONS.filter(q => q.theme === t.id);
+    const count = themeQs.length;
+    const unseen = countUnseen(themeQs);
     const card = document.createElement('div');
     card.className = 'theme-card' + (unlocked ? '' : ' locked');
-    card.innerHTML = `<span class="theme-icon">${t.icon}</span><div class="theme-name">${t.id}</div><div class="theme-count">${count} question${count !== 1 ? 's' : ''}</div>`;
+    const countLabel = unseen > 0 ? `${unseen} new · ${count} total` : `${count} question${count !== 1 ? 's' : ''} · all seen`;
+    card.innerHTML = `<span class="theme-icon">${t.icon}</span><div class="theme-name">${t.id}</div><div class="theme-count">${countLabel}</div>`;
     card.addEventListener('click', () => goToModeSelect(t.id));
     grid.appendChild(card);
   });
@@ -390,6 +421,71 @@ async function setFrameworksCompleted() {
       });
     } catch (e) { /* silent — offline or table not yet created; localStorage still holds the flag */ }
   }
+}
+
+// ===== SEEN/UNSEEN TRACKING =====
+// Device-local, per-user, same pattern as frameworksKey() above and as the
+// MCQ sister app's aleeza_mcq_seen_v1_<userId> localStorage key. Lets Aleeza
+// jump straight to unseen questions without tapping through ones she's
+// already done, while still being able to explicitly revisit "Done" ones.
+function seenKey() { return 'aleeza_sjt_seen_v1_' + (currentUser && currentUser.id ? currentUser.id : 'local'); }
+function getSeenMap() {
+  try { return JSON.parse(localStorage.getItem(seenKey())) || {}; } catch (e) { return {}; }
+}
+function isSeen(qid) { return !!getSeenMap()[qid]; }
+function markSeen(qid) {
+  try {
+    const map = getSeenMap();
+    map[qid] = (map[qid] || 0) + 1;
+    localStorage.setItem(seenKey(), JSON.stringify(map));
+  } catch (e) { /* storage full/blocked — non-fatal, just no unseen tracking this session */ }
+}
+function countUnseen(qs) {
+  const map = getSeenMap();
+  return qs.filter(q => !map[q.id]).length;
+}
+
+// ===== SEEN/UNSEEN BACKFILL (one-time) =====
+// The seen/unseen feature shipped 11 Sep 2026, after Aleeza had already
+// completed real sessions (18/18 Patient-Centred Care, 11/11 Communication
+// recorded in sjt_sessions). Without this, her existing progress would look
+// wiped — every question would show as "new" again. sjt_sessions only stores
+// an aggregate score/total per session (not which specific question IDs were
+// answered), so we can't recover exact per-question history. But when a past
+// session's total_questions exactly matches the full legacy bank size for
+// that theme, it's a safe inference that she saw every legacy question in
+// that theme — that's what actually happened here. New batches (id > 105)
+// are never backfilled as seen; only real future attempts mark those.
+const LEGACY_MAX_ID = 105; // last question id before this feature shipped — fixed, not meant to grow
+function idNum(qid) { const m = /(\d+)$/.exec(qid); return m ? parseInt(m[1], 10) : 0; }
+function legacyIds(theme) {
+  return SJT_QUESTIONS.filter(q => idNum(q.id) <= LEGACY_MAX_ID && (theme === 'All Questions' || q.theme === theme)).map(q => q.id);
+}
+function migratedKey() { return 'aleeza_sjt_seen_backfilled_v1_' + (currentUser && currentUser.id ? currentUser.id : 'local'); }
+
+async function migrateSeenFromSupabase() {
+  if (!currentUser) return;
+  try { if (localStorage.getItem(migratedKey()) === '1') return; } catch (e) { return; }
+
+  try {
+    const { data: sessions, error } = await db.from('sjt_sessions')
+      .select('theme, mode, total_questions')
+      .eq('user_id', currentUser.id);
+    if (error || !sessions) return;
+
+    const map = getSeenMap();
+    let changed = false;
+    sessions.forEach(s => {
+      if (s.mode !== 'study' && s.mode !== 'timed') return; // skip the frameworks-check synthetic row
+      const expectedCount = legacyIds(s.theme).length;
+      if (expectedCount > 0 && s.total_questions === expectedCount) {
+        legacyIds(s.theme).forEach(id => { if (!map[id]) { map[id] = 1; changed = true; } });
+      }
+    });
+
+    if (changed) localStorage.setItem(seenKey(), JSON.stringify(map));
+    localStorage.setItem(migratedKey(), '1');
+  } catch (e) { /* offline or table unavailable — safe to skip, nothing marked incorrectly */ }
 }
 
 // ===== FRAMEWORKS CHECK =====
@@ -473,6 +569,12 @@ function showFrameworksCheckResult() {
 }
 
 // ===== MODE SELECT =====
+function themeBaseQuestions(theme) {
+  return (theme === 'All Questions' || theme === 'Smart Practice')
+    ? SJT_QUESTIONS
+    : SJT_QUESTIONS.filter(q => q.theme === theme);
+}
+
 function goToModeSelect(theme) {
   if (!isFrameworksCompleted()) {
     showToast('Complete the 2-minute understanding check first');
@@ -480,25 +582,75 @@ function goToModeSelect(theme) {
     return;
   }
   sessionTheme = theme;
-  const qs = theme === 'All Questions'
-    ? SJT_QUESTIONS
-    : SJT_QUESTIONS.filter(q => q.theme === theme);
+  const base = themeBaseQuestions(theme);
+  const unseenCount = countUnseen(base);
+  const doneCount = base.length - unseenCount;
+
   document.getElementById('mode-theme-title').textContent = theme;
   document.getElementById('mode-select-title').textContent = theme === 'All Questions' ? `All ${SJT_QUESTIONS.length} Questions` : theme;
-  document.getElementById('mode-question-count').textContent = `${qs.length} question${qs.length !== 1 ? 's' : ''} · ${qs.filter(q=>q.type==='RANKING').length} Ranking + ${qs.filter(q=>q.type==='MULTI_SELECT').length} Multi-Select`;
+
+  const pillsEl = document.getElementById('qset-pills');
+  if (theme === 'Smart Practice') {
+    // Smart Practice is unseen-only by definition — no need to choose a subset.
+    sessionQSetMode = 'new';
+    pillsEl.style.display = 'none';
+  } else {
+    pillsEl.style.display = 'flex';
+    document.getElementById('qset-count-new').textContent = unseenCount;
+    document.getElementById('qset-count-all').textContent = base.length;
+    document.getElementById('qset-count-done').textContent = doneCount;
+    document.getElementById('qset-pill-new').disabled = unseenCount === 0;
+    document.getElementById('qset-pill-done').disabled = doneCount === 0;
+    sessionQSetMode = unseenCount > 0 ? 'new' : 'all';
+    updateQSetPillUI();
+  }
+  updateModeQuestionCount();
   showScreen('screen-mode-select');
 }
+
+function getFilteredQuestions() {
+  const base = themeBaseQuestions(sessionTheme);
+  if (sessionTheme === 'Smart Practice' || sessionQSetMode === 'new') return base.filter(q => !isSeen(q.id));
+  if (sessionQSetMode === 'done') return base.filter(q => isSeen(q.id));
+  return base;
+}
+
+function updateModeQuestionCount() {
+  const qs = getFilteredQuestions();
+  const label = qs.length === 0
+    ? 'No questions in this set yet — try a different filter above.'
+    : `${qs.length} question${qs.length !== 1 ? 's' : ''} · ${qs.filter(q=>q.type==='RANKING').length} Ranking + ${qs.filter(q=>q.type==='MULTI_SELECT').length} Multi-Select`;
+  document.getElementById('mode-question-count').textContent = label;
+  const disable = qs.length === 0;
+  document.getElementById('btn-study-mode').classList.toggle('disabled-card', disable);
+  document.getElementById('btn-timed-mode').classList.toggle('disabled-card', disable);
+}
+
+function updateQSetPillUI() {
+  document.querySelectorAll('#qset-pills .qset-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.qset === sessionQSetMode);
+  });
+}
+
+document.querySelectorAll('#qset-pills .qset-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    if (pill.disabled) return;
+    sessionQSetMode = pill.dataset.qset;
+    updateQSetPillUI();
+    updateModeQuestionCount();
+  });
+});
+
 document.getElementById('btn-mode-back').addEventListener('click', () => showScreen('screen-dashboard'));
 document.getElementById('btn-study-mode').addEventListener('click', () => startSession('study'));
 document.getElementById('btn-timed-mode').addEventListener('click', () => startSession('timed'));
 
 // ===== SESSION =====
 function startSession(mode) {
+  const qs = getFilteredQuestions();
+  if (qs.length === 0) { showToast('No questions in this set — pick a different filter'); return; }
   sessionMode = mode;
-  const allQs = sessionTheme === 'All Questions'
-    ? SJT_QUESTIONS
-    : SJT_QUESTIONS.filter(q => q.theme === sessionTheme);
-  sessionQuestions = shuffle([...allQs]);
+  sessionQuestions = shuffle([...qs]);
   currentIndex = 0;
   score = 0;
   sessionResults = [];
@@ -701,6 +853,7 @@ function submitAnswer(timedOut) {
   }
 
   sessionResults.push({ questionId: q.id, result });
+  markSeen(q.id);
   showExplanation(q, result);
 }
 
@@ -838,9 +991,19 @@ async function endSession() {
   }
 }
 
-document.getElementById('btn-summary-home').addEventListener('click', () => showScreen('screen-dashboard'));
-document.getElementById('btn-back-dashboard-summary').addEventListener('click', () => showScreen('screen-dashboard'));
-document.getElementById('btn-retry-session').addEventListener('click', () => startSession(sessionMode));
+document.getElementById('btn-summary-home').addEventListener('click', () => { buildDashboard(); showScreen('screen-dashboard'); });
+document.getElementById('btn-back-dashboard-summary').addEventListener('click', () => { buildDashboard(); showScreen('screen-dashboard'); });
+document.getElementById('btn-retry-session').addEventListener('click', () => {
+  // Re-run the exact same set just completed (not a fresh "New" pull, which
+  // would now be smaller/empty since those questions just got marked seen).
+  const sameSet = [...sessionQuestions];
+  sessionQuestions = shuffle(sameSet);
+  currentIndex = 0;
+  score = 0;
+  sessionResults = [];
+  sessionStartTime = Date.now();
+  showQuestion(0);
+});
 
 // ===== BOOT =====
 initApp();

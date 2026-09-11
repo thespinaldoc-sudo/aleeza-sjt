@@ -193,9 +193,35 @@ body {
   transition: all 0.2s;
 }
 .mode-card:hover { border-color: var(--primary); }
+.mode-card.disabled-card { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 .mode-card-icon { font-size: 36px; margin-bottom: 12px; }
 .mode-card-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
 .mode-card-desc { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+
+/* ===== QUESTION-SET FILTER PILLS (New / All / Done) ===== */
+.qset-pills { display: flex; gap: 8px; margin-bottom: 14px; }
+.qset-pill {
+  flex: 1;
+  background: white;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.qset-pill:hover:not(:disabled) { border-color: var(--primary); }
+.qset-pill.active { background: var(--primary); border-color: var(--primary); color: white; }
+.qset-pill.active .qset-pill-count { color: white; }
+.qset-pill:disabled { opacity: 0.4; cursor: not-allowed; }
+.qset-pill-count { color: var(--primary-dark); font-weight: 700; }
+.qset-pill.active .qset-pill-count { color: white; }
 
 /* ===== FRAMEWORKS ===== */
 .frameworks-content { padding: 20px; flex: 1; overflow-y: auto; }

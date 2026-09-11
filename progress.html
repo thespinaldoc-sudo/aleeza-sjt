@@ -158,6 +158,14 @@
 <script src="js/questions.js"></script>
 <script src="js/questions_batch_2.js"></script>
 <script src="js/questions_batch_3.js"></script>
+<script src="js/questions_batch_4_pcc.js"></script>
+<script src="js/questions_batch_5_topup.js"></script>
+<script src="js/questions_batch_6_communication.js"></script>
+<script src="js/mock_paper_1a.js"></script>
+<script src="js/mock_paper_1b.js"></script>
+<script src="js/mock_paper_2a.js"></script>
+<script src="js/mock_paper_2b.js"></script>
+<script src="js/mock_papers.js"></script>
 <script src="js/frameworks_check.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
@@ -290,8 +298,9 @@ function renderStatusPanel(sessions, error) {
   const fwCount = (typeof FRAMEWORKS_CHECK_QUESTIONS !== 'undefined') ? FRAMEWORKS_CHECK_QUESTIONS.length : 0;
   rows.push({ icon: fwCount > 0 ? '✅' : '⏳', label: 'Frameworks understanding-check loaded', detail: `${fwCount} check question${fwCount !== 1 ? 's' : ''}.` });
 
-  const mockCount = (typeof window.SJT_MOCK_PAPERS !== 'undefined') ? window.SJT_MOCK_PAPERS.length : 0;
-  rows.push({ icon: mockCount > 0 ? '✅' : 'ℹ️', label: 'Timed mock papers loaded', detail: mockCount > 0 ? `${mockCount} mock paper(s) at real exam format.` : 'Not built yet — planned for Week 3 of the extension plan, not a fault.' });
+  const mockCount = (typeof SJT_MOCK_PAPERS !== 'undefined') ? SJT_MOCK_PAPERS.length : 0;
+  const mockQCount = (typeof SJT_MOCK_PAPERS !== 'undefined') ? SJT_MOCK_PAPERS.reduce((s, p) => s + p.questions.length, 0) : 0;
+  rows.push({ icon: mockCount > 0 ? '✅' : 'ℹ️', label: 'Timed mock papers loaded', detail: mockCount > 0 ? `${mockCount} mock paper(s), ${mockQCount} questions total, real 52Q/104min exam format.` : 'Not built yet.' });
 
   $('status-panel').innerHTML = rows.map(r =>
     `<div class="status-row"><span class="status-icon">${r.icon}</span><span class="status-label">${r.label}</span><span class="status-detail">${r.detail}</span></div>`

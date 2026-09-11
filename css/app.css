@@ -169,6 +169,45 @@ body {
 .theme-card.smart-practice .theme-name { font-size: 17px; font-weight: 700; color: white; }
 .theme-card.smart-practice .theme-count { font-size: 13px; opacity: 0.9; color: white; }
 
+.mock-section-title {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.theme-card.mock-paper-card {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, #1f2937, #111827);
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 2px solid var(--danger);
+}
+.theme-card.mock-paper-card .theme-icon { font-size: 30px; }
+.theme-card.mock-paper-card .theme-name { font-size: 16px; font-weight: 700; color: white; }
+.theme-card.mock-paper-card .theme-count { font-size: 12px; opacity: 0.85; color: #fca5a5; margin-top: 2px; }
+
+.mode-card.mock-begin-card { border-color: var(--danger); }
+.mode-card.mock-begin-card:hover { border-color: #b91c1c; }
+
+/* Full worked-answers review shown after a mock paper is submitted */
+#summary-mock-review { text-align: left; margin-top: 8px; }
+.mock-review-item {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.mock-review-qnum { font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.3px; }
+
 /* ===== MODE SELECT ===== */
 .mode-select-content { padding: 24px 20px; flex: 1; }
 .mode-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }

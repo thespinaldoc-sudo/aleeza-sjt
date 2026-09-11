@@ -177,6 +177,26 @@
   </div>
 </div>
 
+<!-- ===== MOCK PAPER INTRO ===== -->
+<div id="screen-mock-intro" class="screen">
+  <div class="app-header">
+    <button class="btn-icon" id="btn-mock-intro-back">← Back</button>
+    <h1>Mock Paper</h1>
+  </div>
+  <div class="mode-select-content">
+    <div class="mode-title" id="mock-intro-heading"></div>
+    <div class="mode-sub">Real exam format: one continuous 104-minute timer for the whole paper, no feedback until you finish, then full worked answers for every question — just like the real SJT.</div>
+    <div class="mode-question-count" id="mock-intro-count"></div>
+    <div class="mode-cards">
+      <div class="mode-card mock-begin-card" id="btn-begin-mock">
+        <div class="mode-card-icon">▶️</div>
+        <div class="mode-card-title">Begin Mock Paper</div>
+        <div class="mode-card-desc">Starts the 104-minute countdown immediately — make sure you have uninterrupted time before you begin.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ===== QUESTION ===== -->
 <div id="screen-question" class="screen">
   <div class="question-header">
@@ -187,6 +207,7 @@
       <span class="question-num" id="q-num"></span>
       <span class="question-tag" id="q-type-tag"></span>
       <span class="question-timer" id="q-timer" style="display:none"></span>
+      <span class="question-timer mock-timer" id="mock-timer" style="display:none"></span>
     </div>
     <div style="margin-top:6px; font-size:12px; opacity:0.8" id="q-theme-label"></div>
   </div>
@@ -230,6 +251,7 @@
       <button class="btn-primary" id="btn-retry-session">Retry Same Questions</button>
       <button class="btn-secondary" id="btn-back-dashboard-summary">Back to Dashboard</button>
     </div>
+    <div id="summary-mock-review" style="display:none"></div>
   </div>
 </div>
 
@@ -244,6 +266,11 @@
 <script src="js/questions_batch_4_pcc.js"></script>
 <script src="js/questions_batch_5_topup.js"></script>
 <script src="js/questions_batch_6_communication.js"></script>
+<script src="js/mock_paper_1a.js"></script>
+<script src="js/mock_paper_1b.js"></script>
+<script src="js/mock_paper_2a.js"></script>
+<script src="js/mock_paper_2b.js"></script>
+<script src="js/mock_papers.js"></script>
 <script src="js/frameworks_check.js"></script>
 <script>
 'use strict';
@@ -265,6 +292,10 @@ let rankingSlots = [];
 let selectedAnswers = new Set();
 let sessionResults = [];
 let sessionQSetMode = 'new'; // 'new' | 'all' | 'done' — which question subset the current session draws from
+let pendingMockIdx = null;
+let mockTimeLeft = 0;
+let mockTimerInterval = null;
+const MOCK_TIME_LIMIT_SEC = 104 * 60; // real exam format: one continuous timer for the whole paper
 
 // ===== THEME CONFIG =====
 // Icons only — counts are computed live from SJT_QUESTIONS in buildDashboard()
@@ -391,6 +422,24 @@ function buildDashboard() {
     card.addEventListener('click', () => goToModeSelect(t.id));
     grid.appendChild(card);
   });
+
+  // Mock papers — a completely separate question pool from SJT_QUESTIONS
+  // (never mixed into practice/Smart Practice), simulating the real 52Q/104min
+  // exam format: single overall timer, no feedback until the end.
+  if (unlocked && typeof SJT_MOCK_PAPERS !== 'undefined' && SJT_MOCK_PAPERS.length) {
+    const mockHeading = document.createElement('div');
+    mockHeading.className = 'mock-section-title';
+    mockHeading.textContent = 'Timed Mock Papers — real exam format';
+    grid.appendChild(mockHeading);
+
+    SJT_MOCK_PAPERS.forEach((paper, idx) => {
+      const card = document.createElement('div');
+      card.className = 'theme-card mock-paper-card';
+      card.innerHTML = `<span class="theme-icon">⏱️</span><div><div class="theme-name">${paper.title}</div><div class="theme-count">${paper.subtitle} · ${paper.questions.length} questions · 104 min</div></div>`;
+      card.addEventListener('click', () => goToMockIntro(idx));
+      grid.appendChild(card);
+    });
+  }
 }
 
 // ===== FRAMEWORKS =====
@@ -615,6 +664,70 @@ function getFilteredQuestions() {
   return base;
 }
 
+// ===== MOCK PAPERS =====
+function goToMockIntro(idx) {
+  if (!isFrameworksCompleted()) {
+    showToast('Complete the 2-minute understanding check first');
+    showScreen('screen-frameworks');
+    return;
+  }
+  pendingMockIdx = idx;
+  const paper = SJT_MOCK_PAPERS[idx];
+  document.getElementById('mock-intro-heading').textContent = paper.title;
+  const rankingN = paper.questions.filter(q => q.type === 'RANKING').length;
+  const multiN = paper.questions.filter(q => q.type === 'MULTI_SELECT').length;
+  document.getElementById('mock-intro-count').textContent = `${paper.questions.length} questions (${rankingN} Ranking + ${multiN} Multi-Select) · 104 minutes · ${paper.subtitle}`;
+  showScreen('screen-mock-intro');
+}
+document.getElementById('btn-mock-intro-back').addEventListener('click', () => showScreen('screen-dashboard'));
+document.getElementById('btn-begin-mock').addEventListener('click', () => startMockPaper(pendingMockIdx));
+
+function startMockPaper(idx) {
+  const paper = SJT_MOCK_PAPERS[idx];
+  sessionTheme = paper.title;
+  sessionMode = 'mock';
+  sessionQuestions = shuffle([...paper.questions]);
+  currentIndex = 0;
+  score = 0;
+  sessionResults = [];
+  sessionStartTime = Date.now();
+  startMockTimer();
+  showQuestion(0);
+}
+
+function startMockTimer() {
+  clearInterval(mockTimerInterval);
+  mockTimeLeft = MOCK_TIME_LIMIT_SEC;
+  updateMockTimerDisplay();
+  mockTimerInterval = setInterval(() => {
+    mockTimeLeft--;
+    updateMockTimerDisplay();
+    if (mockTimeLeft <= 0) mockTimeUp();
+  }, 1000);
+}
+
+function updateMockTimerDisplay() {
+  const el = document.getElementById('mock-timer');
+  el.textContent = formatTime(Math.max(0, mockTimeLeft));
+  el.className = 'question-timer mock-timer' + (mockTimeLeft <= 300 ? ' danger' : mockTimeLeft <= 1200 ? ' warning' : '');
+}
+
+function mockTimeUp() {
+  clearInterval(mockTimerInterval);
+  // Fill blank results for the current question and any not yet reached.
+  const answeredIds = new Set(sessionResults.map(r => r.questionId));
+  for (let i = currentIndex; i < sessionQuestions.length; i++) {
+    const q = sessionQuestions[i];
+    if (answeredIds.has(q.id)) continue;
+    const result = q.type === 'RANKING'
+      ? { type: 'RANKING', userOrder: [], correctOrder: q.correctOrder, posCorrect: 0, totalPositions: 5, timedOut: true }
+      : { type: 'MULTI_SELECT', userAnswers: [], correctAnswers: q.correctAnswers, allCorrect: false, timedOut: true };
+    sessionResults.push({ questionId: q.id, result });
+  }
+  showToast("Time's up — paper submitted");
+  endSession();
+}
+
 function updateModeQuestionCount() {
   const qs = getFilteredQuestions();
   const label = qs.length === 0
@@ -649,6 +762,7 @@ document.getElementById('btn-timed-mode').addEventListener('click', () => startS
 function startSession(mode) {
   const qs = getFilteredQuestions();
   if (qs.length === 0) { showToast('No questions in this set — pick a different filter'); return; }
+  clearInterval(mockTimerInterval); // defensive: no mock timer should be running outside a mock session
   sessionMode = mode;
   sessionQuestions = shuffle([...qs]);
   currentIndex = 0;
@@ -683,6 +797,9 @@ function showQuestion(idx) {
   rankingSlots = [null, null, null, null, null];
   selectedAnswers = new Set();
   document.getElementById('btn-submit-answer').disabled = true;
+
+  // Mock overall timer display (interval itself runs independently of question changes)
+  document.getElementById('mock-timer').style.display = sessionMode === 'mock' ? 'block' : 'none';
 
   // Timer
   clearInterval(timerInterval);
@@ -853,13 +970,26 @@ function submitAnswer(timedOut) {
   }
 
   sessionResults.push({ questionId: q.id, result });
+
+  if (sessionMode === 'mock') {
+    // Real exam behaviour: no feedback during the paper — straight to the next
+    // question (or the end). Full worked answers are shown all at once on the
+    // summary screen after the paper is submitted.
+    const next = currentIndex + 1;
+    if (next >= sessionQuestions.length) endSession();
+    else showQuestion(next);
+    return;
+  }
+
   markSeen(q.id);
   showExplanation(q, result);
 }
 
 // ===== EXPLANATION =====
-function showExplanation(q, result) {
-  const content = document.getElementById('explanation-content');
+// buildQuestionReviewHtml is shared by the immediate per-question explanation
+// screen (study/timed modes) and the full worked-answers review shown at the
+// end of a mock paper — same rendering, two different places it's used.
+function buildQuestionReviewHtml(q, result) {
   let html = '';
 
   // Result banner
@@ -913,7 +1043,11 @@ function showExplanation(q, result) {
   });
   html += `</div>`;
 
-  content.innerHTML = html;
+  return html;
+}
+
+function showExplanation(q, result) {
+  document.getElementById('explanation-content').innerHTML = buildQuestionReviewHtml(q, result);
 
   // Header counter
   document.getElementById('expl-title').textContent = q.theme;
@@ -935,6 +1069,7 @@ document.getElementById('btn-next-question').addEventListener('click', () => {
 // ===== END SESSION =====
 async function endSession() {
   clearInterval(timerInterval);
+  clearInterval(mockTimerInterval);
   const durationSec = Math.round((Date.now() - sessionStartTime) / 1000);
 
   // Calculate totals
@@ -969,8 +1104,30 @@ async function endSession() {
   if (msQs.length > 0) {
     breakdownHtml += `<div class="breakdown-row"><span class="breakdown-label">Multi-select fully correct</span><span class="breakdown-value">${correctMs} / ${msQs.length} (${msPct}%)</span></div>`;
   }
-  breakdownHtml += `<div class="breakdown-row"><span class="breakdown-label">Mode</span><span class="breakdown-value">${sessionMode === 'timed' ? '⏱ Timed' : '📖 Study'}</span></div>`;
+  const modeLabel = sessionMode === 'mock' ? '⏱️ Timed Mock Paper' : sessionMode === 'timed' ? '⏱ Timed' : '📖 Study';
+  breakdownHtml += `<div class="breakdown-row"><span class="breakdown-label">Mode</span><span class="breakdown-value">${modeLabel}</span></div>`;
   document.getElementById('summary-breakdown').innerHTML = breakdownHtml;
+
+  // Mock papers get a full worked-answers review for every question, all at
+  // once — she gets no feedback during the paper, same as the real exam.
+  const reviewEl = document.getElementById('summary-mock-review');
+  if (sessionMode === 'mock') {
+    let reviewHtml = '<h3 style="margin:24px 0 12px">Full Worked Answers</h3>';
+    sessionQuestions.forEach((q, i) => {
+      const r = sessionResults.find(sr => sr.questionId === q.id);
+      if (!r) return;
+      reviewHtml += `<div class="mock-review-item">
+        <div class="mock-review-qnum">Q${i + 1} — ${q.theme}${r.result.timedOut ? ' · not answered (time expired)' : ''}</div>
+        <div class="question-scenario">${q.scenario}</div>
+        ${buildQuestionReviewHtml(q, r.result)}
+      </div>`;
+    });
+    reviewEl.innerHTML = reviewHtml;
+    reviewEl.style.display = 'block';
+  } else {
+    reviewEl.style.display = 'none';
+    reviewEl.innerHTML = '';
+  }
 
   showScreen('screen-summary');
 
@@ -1002,6 +1159,7 @@ document.getElementById('btn-retry-session').addEventListener('click', () => {
   score = 0;
   sessionResults = [];
   sessionStartTime = Date.now();
+  if (sessionMode === 'mock') startMockTimer(); // fresh 104-minute countdown for the retry
   showQuestion(0);
 });
 
